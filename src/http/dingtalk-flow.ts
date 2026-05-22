@@ -50,7 +50,7 @@ export async function renderDingTalkLoginPage(loginSessionId: string) {
   const config = getConfig();
   const session = await getLoginSession(loginSessionId);
   if (!session || session.status !== 'pending') {
-    return renderPage('LuBan Login', '<main><h1>登录会话已失效</h1><p>请回到 LuBan Desktop 重新发起登录。</p></main>');
+    return renderPage('LuBan Login', '');
   }
   const scope = config.DINGTALK_CORP_ID ? 'openid corpid' : config.DINGTALK_SCOPE;
   const loginParams: Record<string, string> = {
@@ -67,33 +67,23 @@ export async function renderDingTalkLoginPage(loginSessionId: string) {
     login: loginParams,
   };
   return renderPage('LuBan DingTalk Login', `
-    <main class="card">
-      <div class="brand">LuBan</div>
-      <h1>使用钉钉扫码登录</h1>
-      <p id="status">请用钉钉扫描下方二维码完成授权。</p>
-      <div id="dingtalk-login-frame" class="qr-frame"></div>
-    </main>
+    <div id="dingtalk-login-frame"></div>
     <script src="https://g.alicdn.com/dingding/h5-dingtalk-login/0.21.0/ddlogin.js"></script>
     <script>
       const loginSessionId = ${JSON.stringify(loginSessionId)};
       const config = ${JSON.stringify(qrConfig)};
-      const statusEl = document.getElementById('status');
       window.DTFrameLogin(
         config.frame,
         config.login,
         async ({ authCode, state }) => {
-          statusEl.textContent = '授权成功，正在返回 LuBan Desktop...';
           const response = await fetch('/api/auth/dingtalk/complete', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ loginSessionId, authCode, state }),
           });
           if (!response.ok) throw new Error('Login completion failed.');
-          statusEl.textContent = '登录成功，可以回到 LuBan Desktop。';
         },
-        (errorMsg) => {
-          statusEl.textContent = errorMsg || '钉钉扫码登录失败，请重试。';
-        },
+        () => {},
       );
     </script>
   `);
@@ -118,13 +108,7 @@ function renderPage(title: string, body: string) {
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>${title}</title>
   <style>
-    :root { color-scheme: light; font-family: "Microsoft YaHei", "Segoe UI", sans-serif; background: #f4f7fb; color: #172033; }
-    body { min-height: 100vh; margin: 0; display: grid; place-items: center; background: radial-gradient(circle at top left, #d8ecff, transparent 30%), linear-gradient(135deg, #f8fbff, #eef4fa); }
-    .card { width: min(420px, calc(100vw - 32px)); padding: 36px 32px; border-radius: 24px; background: rgba(255, 255, 255, 0.92); box-shadow: 0 24px 80px rgba(42, 63, 102, 0.16); text-align: center; }
-    .brand { display: inline-flex; padding: 6px 12px; border-radius: 999px; background: #102a43; color: white; font-weight: 700; letter-spacing: 0.06em; }
-    h1 { margin: 20px 0 8px; font-size: 26px; }
-    p { color: #526173; line-height: 1.6; }
-    .qr-frame { display: grid; place-items: center; min-height: 300px; margin-top: 20px; }
+    body { margin: 0; }
   </style>
 </head>
 <body>${body}</body>
